@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 import re
 
-from odoo import _
+
 
 from .file_parser import InvalidFile, parse
 
@@ -52,6 +52,7 @@ def validate(batch, data):
     company = batch.company_id
     currency = company.currency_id
     env = batch.env
+    _ = env._
     issues, lines, summaries = [], [], []
     groups = defaultdict(list)
     journals = defaultdict(list)
@@ -76,7 +77,7 @@ def validate(batch, data):
     try:
         source = parse(batch.filename or '', data)
     except InvalidFile as exc:
-        issue(exc.code, 'source', str(exc))
+        issue(exc.code, 'source', env._(exc.args[0]))
         return result, lines, summaries, issues
 
     def keys(field):
@@ -201,3 +202,4 @@ def validate(batch, data):
             summary['difference'] = summary['debit'] - summary['credit']
         summaries.append(summary)
     return result, lines, summaries, issues
+

@@ -51,8 +51,8 @@
                 </header>
                 <sheet>
                     <h1><field name="name" placeholder="New batch"/></h1>
-                    <div class="alert alert-success" invisible="state != 'validated'">All controls match. Validation only. No entries created.</div>
-                    <div class="alert alert-danger" invisible="state != 'validation_failed'">
+                    <div role="status" class="alert alert-success" invisible="state != 'validated'">All controls match. Validation only. No entries created.</div>
+                    <div role="status" class="alert alert-danger" invisible="state != 'validation_failed'">
                         Blocking issues <field name="blocking_count" class="oe_inline"/>
                         <span invisible="totals_complete and counts_complete"> • Incomplete totals. Review source rows.</span>
                     </div>
@@ -180,3 +180,4 @@
     <menuitem id="menu_mine" parent="menu_import" action="action_mine" sequence="1"/>
     <menuitem id="menu_batches" parent="menu_import" action="action_batches" groups="group_manager" sequence="2"/>
 </odoo>
+

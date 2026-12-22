@@ -7,7 +7,8 @@ from zipfile import ZipFile
 from lxml import etree
 from openpyxl import load_workbook
 
-from odoo import _
+from odoo.tools.translate import LazyTranslate
+_ = LazyTranslate(__name__)
 
 HEADERS = ('entry_id', 'journal_code', 'accounting_date', 'reference',
            'account_code', 'label', 'debit', 'credit', 'partner_reference', 'due_date')
@@ -49,7 +50,7 @@ def _check_package(data):
                     'unsafe_xml', unsafe)
             # Bound sparse dimensions and XML complexity before openpyxl allocates objects.
             count = 0
-            for _, node in etree.iterparse(BytesIO(raw), events=('end',), resolve_entities=False,
+            for event, node in etree.iterparse(BytesIO(raw), events=('end',), resolve_entities=False,
                                            no_network=True, load_dtd=False):
                 count += 1
                 tag = etree.QName(node).localname
@@ -149,3 +150,4 @@ def parse(filename, data):
         raise InvalidFile('malformed', _("Cannot read file. Check UTF-8 CSV or unencrypted XLSX structure.")) from exc
     require(rows, 'empty', _("No source data rows found."))
     return rows
+

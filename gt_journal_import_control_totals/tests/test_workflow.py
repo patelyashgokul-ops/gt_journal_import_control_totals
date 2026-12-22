@@ -2,8 +2,11 @@ import hashlib
 
 from odoo import Command
 from odoo.exceptions import AccessError, ValidationError
+from odoo.tests.common import HttpCase, new_test_user
 
 from .common import ImportCase
+from ..models.batch import GROUP
+from ..services.file_parser import parse
 from ..services.exports import report
 
 
@@ -244,3 +247,22 @@ class TestWorkflow(ImportCase):
     def test_59_precision(self):
         with self.assertRaises(ValidationError):
             self.batch(expected_credit=10.501)
+
+
+class TestDownloads(HttpCase):
+    def test_60_downloads(self):
+        owner = new_test_user(self.env, login='gt162_download', groups='base.group_user,' + GROUP)
+        peer = new_test_user(self.env, login='gt162_peer', groups='base.group_user,' + GROUP)
+        batch = self.env['gt.journal.import.batch'].with_user(owner).create({})
+        batch.action_validate()
+        self.authenticate(owner.login, owner.login)
+        for ext in ('csv', 'xlsx'):
+            response = self.url_open(batch._download(ext)['url'])
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(parse('file.' + ext, response.content)), 4)
+        response = self.url_open(batch.action_report()['url'])
+        self.assertIn(b'positive_control', response.content)
+        self.authenticate(peer.login, peer.login)
+        for kind in ('csv', 'xlsx', 'errors'):
+            response = self.url_open(batch._download(kind)['url'])
+            self.assertIn(response.status_code, (403, 404))
