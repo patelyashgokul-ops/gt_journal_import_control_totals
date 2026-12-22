@@ -1,5 +1,6 @@
 import csv
 from io import BytesIO, StringIO
+from zipfile import ZipFile, ZIP_DEFLATED
 
 from openpyxl import load_workbook
 
@@ -74,3 +75,15 @@ class TestParser(TransactionCase):
     def test_15_csv_injection(self):
         rows = csv.reader(StringIO(csv_bytes([[' =1', '@X', 'a,"\nb']]).decode('utf-8-sig')))
         self.assertEqual(next(rows), ["' =1", "'@X", 'a,"\nb'])
+
+    def test_65_package_security(self):
+        for name, body, code in (
+            ('xl/vbaProject.bin', b'macro', 'unsafe_package'),
+            ('../escape.xml', b'<root/>', 'unsafe_package'),
+            ('xl/links.rels', b'<Relationship TargetMode="External"/>', 'external'),
+            ('xl/large.xml', b'x' * 1000000, 'unsafe_package'),
+        ):
+            data = BytesIO(template('xlsx'))
+            with ZipFile(data, 'a', ZIP_DEFLATED) as archive:
+                archive.writestr(name, body)
+            self.reject(data.getvalue(), code, 'xlsx')
