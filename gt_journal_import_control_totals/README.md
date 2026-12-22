@@ -5,7 +5,7 @@ Support available at patelyash.gokul@gmail.com
 
 ## Workflow
 
-Install with the Community account addon, openpyxl and lxml. Assign Journal Import Accountant to preparers or Journal Import Manager to reviewers. Both roles imply standard Accountant rights. Managers can manage other preparers' batches within their active companies. Review these rights before assignment.
+Install with the Community account addon, openpyxl and lxml. Assign standard Accountant rights separately, then Journal Import Accountant to preparers or Journal Import Manager to reviewers. Managers can work on other preparers' batches within their active companies. Review role assignments after upgrading. Revalidate any batch validated before this upgrade.
 
 Open Invoicing → Journal Import → My Import Batches. Select the company, download a template and replace all examples with real company codes and data. Enter the expected number of distinct entries, number of non-empty item rows, debit and credit from an independent summary. All four must be positive. Both money controls must match. Upload and select Validate. No journal entries are created or posted.
 
@@ -29,4 +29,12 @@ The duplicate key is company, journal and reference after trimming and Unicode c
 
 10 MiB upload, 50 MiB expanded workbook, 128 ZIP members, 200:1 per-member compression, 16 columns, 10,000 data rows, 4,096 characters per cell. Excel row numbers must be at most 10,001. XML parts have element limits of 500,000 for worksheets and 250,000 otherwise. Use simple workbooks without formulas, defined names, macros, embedded files, links, password protection or other active content. Files are never executed. Treat original uploads as untrusted when opening outside Odoo.
 
-Uploads are stored inline with the batch. Batch permissions apply to the source and each derived record. Validation takes a row lock and replaces derived data. Results describe a point in time. Phase 2 must recheck permissions, input hash, references, currencies, totals, locks and duplicates before atomic draft creation, with durable concurrency-safe uniqueness claims. Standard posting must recheck posting eligibility. No uniqueness constraint is applied to unrelated journal workflows.
+Uploads are stored inline with the batch. Batch permissions apply to the source and each derived record. Validation takes a row lock and replaces derived data.
+
+## Creating drafts
+
+Review validated controls and Journal Summary. Choose Create Draft Entries and confirm. The server repeats validation under the batch lock and compares the source and staging snapshot. Standard Odoo creates balanced drafts in the importing user's company context. Each saved line and all aggregate controls must match before success. On a failed check, review the message, correct the cause and validate again. If another request holds the batch lock, refresh before retrying.
+
+Journal Entries opens the current ledger records. The batch retains the original totals and journal summary after edits, posting, cancellation or reversal. Keep the originals for audit. Imported moves cannot be deleted. Use standard cancellation or reversal when permitted. Copies and reversals have no original import identity.
+
+Successful imports permanently reserve the SHA-256 file fingerprint per company and the trimmed, case-folded reference per company and journal. Database uniqueness covers competing imports through this addon. The preflight check of existing accounting entries is limited to visible records and the transaction snapshot. Standard Odoo and external writers can still create a concurrent duplicate. Changes to accounting configuration in a separate concurrent transaction may also require review at posting.

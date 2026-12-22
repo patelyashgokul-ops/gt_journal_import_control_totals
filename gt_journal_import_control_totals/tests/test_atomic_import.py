@@ -80,6 +80,32 @@ class TestAtomic(ImportCase):
         self.j1.active = False
         self.failed(batch)
 
+    def test_technical_rollback(self):
+        batch = self.check_batch()
+        with self.assertLogs('odoo.addons.gt_journal_import_control_totals.models.engine', level='ERROR'):
+            with patch.object(type(batch), '_reconcile_import', side_effect=RuntimeError('private diagnostic')):
+                self.failed(batch)
+        self.assertNotIn('private diagnostic', batch.failure)
+        self.assertFalse(self.env['account.move'].search([('journal_id', '=', self.j1.id)]))
+
+    def test_same_code_new_resolution(self):
+        batch = self.check_batch()
+        self.acc.code = '001299'
+        self.account('001200', self.co)
+        self.failed(batch)
+        self.assertIn('changed', batch.failure)
+
+    def test_untrusted_context(self):
+        batch = self.check_batch()
+        move = self.imported(batch.with_context(default_state='posted', default_ref='fake',
+                                                 check_move_validity=False, default_move_type='out_invoice'))
+        self.assertEqual((move.state, move.move_type, move.ref), ('draft', 'entry', 'GT-162'))
+        self.assertEqual(move.create_uid.id, self.owner.id)
+        with self.assertRaises(AccessError):
+            batch.claim_ids.write(dict(reference='changed'))
+        with self.assertRaises(AccessError):
+            batch.line_ids.with_user(self.manager).write(dict(label='changed'))
+
     def test_80_account(self):
         batch = self.check_batch()
         self.acc.active = False
