@@ -1,13 +1,17 @@
 import hashlib
+from io import BytesIO
+
+from openpyxl import load_workbook
 
 from odoo import Command
+from odoo.tools.binary import BinaryBytes
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests.common import HttpCase, new_test_user
 
 from .common import ImportCase
 from ..models.batch import GROUP
 from ..services.file_parser import parse
-from ..services.exports import report
+from ..services.exports import report, template
 
 
 class TestWorkflow(ImportCase):
@@ -29,6 +33,8 @@ class TestWorkflow(ImportCase):
     def test_18_interleaved(self):
         a, b = self.entry(), self.entry('B', self.j2)
         batch = self.two([a[0], b[0], a[1], b[1]])
+        self.assertEqual(batch.entry_ids.mapped('entry_items'), [2, 2])
+        self.assertEqual(batch.entry_ids.mapped('entry_debit'), [10.5, 10.5])
         self.assertEqual(batch.line_ids.filtered(lambda l: l.entry_id == 'A').mapped('row_number'), [2, 4])
 
     def test_19_journal_missing(self):
@@ -248,11 +254,39 @@ class TestWorkflow(ImportCase):
         with self.assertRaises(ValidationError):
             self.batch(expected_credit=10.501)
 
+    def test_61_workbook(self):
+        book = load_workbook(BytesIO(template('xlsx')))
+        sheet = book.active
+        for number, account in enumerate([self.acc, self.offset] * 2, 2):
+            sheet[f'E{number}'] = account.code
+            sheet[f'B{number}'] = (self.j1 if number < 4 else self.j2).code
+        stream = BytesIO()
+        book.save(stream)
+        b = self.check_batch(source=BinaryBytes(stream.getvalue()), filename='../private/batch.xlsx',
+                             expected_entries=2, expected_rows=4, expected_debit=175, expected_credit=175)
+        self.assertEqual(b.filename, 'batch.xlsx')
+        self.assertEqual(b.actual_credit, 175)
+
+    def test_62_manager_isolation(self):
+        manager = self.user('gt_outside_manager', self.other, GROUP.replace('accountant', 'manager'))
+        b = self.check_batch().with_user(manager).with_context(allowed_company_ids=self.other.ids)
+        with self.assertRaises(AccessError):
+            b.action_report()
+
+    def test_63_archived_account(self):
+        self.acc.active = False
+        self.check_batch('account_missing')
+
+    def test_64_duplicate_partner(self):
+        self.partner.copy({'ref': self.partner.ref})
+        self.changed('partner_ambiguous', partner_reference=self.partner.ref)
+
 
 class TestDownloads(HttpCase):
     def test_60_downloads(self):
-        owner = new_test_user(self.env, login='gt162_download', groups='base.group_user,' + GROUP)
-        peer = new_test_user(self.env, login='gt162_peer', groups='base.group_user,' + GROUP)
+        options = dict(groups='base.group_user,' + GROUP, context={'no_reset_password': True})
+        owner = new_test_user(self.env, login='gt162_download', **options)
+        peer = new_test_user(self.env, login='gt162_peer', **options)
         batch = self.env['gt.journal.import.batch'].with_user(owner).create({})
         batch.action_validate()
         self.authenticate(owner.login, owner.login)

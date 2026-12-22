@@ -33,6 +33,10 @@ class ImportLine(models.Model):
     debit = fields.Monetary()
     credit = fields.Monetary()
     amounts_valid = fields.Boolean()
+    entry_items = fields.Integer()
+    entry_debit = fields.Monetary()
+    entry_credit = fields.Monetary()
+    entry_complete = fields.Boolean()
     errors = fields.Text()
 
 

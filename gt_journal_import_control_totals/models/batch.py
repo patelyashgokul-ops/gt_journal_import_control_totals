@@ -49,6 +49,8 @@ class JournalImportBatch(models.Model):
     issue_count = fields.Integer(readonly=True)
     blocking_count = fields.Integer(readonly=True)
     line_ids = fields.One2many('gt.journal.import.line', 'batch_id', readonly=True)
+    entry_ids = fields.One2many('gt.journal.import.line', 'batch_id', readonly=True,
+                                domain=[('entry_items', '>', 0)])
     issue_ids = fields.One2many('gt.journal.import.issue', 'batch_id', readonly=True)
     summary_ids = fields.One2many('gt.journal.import.summary', 'batch_id', readonly=True)
 
@@ -115,6 +117,7 @@ class JournalImportBatch(models.Model):
         prepared = []
         for values in vals_list:
             vals = clean._inputs(values)
+            vals.update(clean._empty_results())
             vals.update(name=clean.env.ref('gt_journal_import_control_totals.sequence_batch').next_by_id(),
                         user_id=self.env.uid, state='draft')
             prepared.append(vals)
@@ -123,6 +126,9 @@ class JournalImportBatch(models.Model):
     def _reset(self):
         for field in DETAILS:
             self[field].sudo().unlink()
+        return self._empty_results()
+
+    def _empty_results(self):
         return dict.fromkeys(['validated_at', 'validated_by', 'fingerprint', 'totals_complete',
                               'counts_complete', 'issue_count', 'blocking_count',
                               *('actual_' + k for k in CONTROLS), *(k + '_difference' for k in CONTROLS)], False)

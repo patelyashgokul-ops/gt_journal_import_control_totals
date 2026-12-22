@@ -158,6 +158,7 @@ def validate(batch, data):
     references = {}
     for items in groups.values():
         first = items[0]
+        first['entry_items'] = len(items)
         if len(items) < 2:
             issue('items', 'entry_id', _("At least two journal items are required."), first)
         for item in items[1:]:
@@ -167,6 +168,8 @@ def validate(batch, data):
                           first.get(key), item.get(key))
         if len(items) >= 2 and all(i['amounts_valid'] for i in items):
             debit, credit = (sum(i[k] for i in items) for k in SIDES)
+            if max(debit, credit) <= Decimal(str(currency.rounding)) * 10**13:
+                first.update(entry_debit=debit, entry_credit=credit, entry_complete=True)
             if debit != credit:
                 issue('entry_balance', 'credit', _("Entry credit must equal debit."), first, debit, credit)
         ref = first['reference'].strip().casefold()

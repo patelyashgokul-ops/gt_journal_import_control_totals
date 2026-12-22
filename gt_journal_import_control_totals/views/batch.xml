@@ -50,7 +50,9 @@
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
-                    <h1><field name="name" placeholder="New batch"/></h1>
+                    <h1>
+                        <field name="name" placeholder="New batch"/>
+                    </h1>
                     <div role="status" class="alert alert-success" invisible="state != 'validated'">All controls match. Validation only. No entries created.</div>
                     <div role="status" class="alert alert-danger" invisible="state != 'validation_failed'">
                         Blocking issues <field name="blocking_count" class="oe_inline"/>
@@ -96,12 +98,12 @@
                                 <list decoration-danger="severity == 'error'">
                                     <field name="row_number"/>
                                     <field name="entry_id"/>
-                            <field name="field_name"/>
-                            <field name="code"/>
-                            <field name="severity"/>
-                            <field name="message"/>
-                            <field name="expected"/>
-                            <field name="actual"/>
+                                    <field name="field_name"/>
+                                    <field name="code"/>
+                                    <field name="severity"/>
+                                    <field name="message"/>
+                                    <field name="expected"/>
+                                    <field name="actual"/>
                                 </list>
                             </field>
                         </page>
@@ -110,54 +112,72 @@
                                 <list decoration-danger="errors">
                                     <field name="row_number"/>
                                     <field name="entry_id"/>
-                            <field name="journal_code"/>
-                            <field name="accounting_date"/>
-                            <field name="reference"/>
-                            <field name="account_code"/>
-                            <field name="label"/>
-                            <field name="partner_reference"/>
-                            <field name="due_date"/>
+                                    <field name="journal_code"/>
+                                    <field name="accounting_date"/>
+                                    <field name="reference"/>
+                                    <field name="account_code"/>
+                                    <field name="label"/>
+                                    <field name="partner_reference"/>
+                                    <field name="due_date"/>
                                     <field name="debit" invisible="not amounts_valid"/>
                                     <field name="credit" invisible="not amounts_valid"/>
                                     <field name="amounts_valid" column_invisible="True"/>
                                     <field name="errors"/>
+                                    <field name="currency_id" column_invisible="True"/>
                                 </list>
                                 <form>
                                     <group>
                                         <field name="row_number"/>
-                                    <field name="entry_id"/>
-                            <field name="journal_id"/>
-                            <field name="account_id"/>
-                            <field name="partner_id"/>
-                            <field name="raw"/>
-                            <field name="errors"/>
+                                        <field name="entry_id"/>
+                                        <field name="journal_id"/>
+                                        <field name="account_id"/>
+                                        <field name="partner_id"/>
+                                        <field name="raw"/>
+                                        <field name="errors"/>
                                     </group>
                                 </form>
+                            </field>
+                        </page>
+                        <page string="Entry Preview">
+                            <field name="entry_ids">
+                                <list decoration-danger="errors">
+                                    <field name="entry_id"/>
+                                    <field name="journal_code"/>
+                                    <field name="accounting_date"/>
+                                    <field name="reference"/>
+                                    <field name="entry_items"/>
+                                    <field name="entry_complete"/>
+                                    <field name="entry_debit" invisible="not entry_complete"/>
+                                    <field name="entry_credit" invisible="not entry_complete"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="errors" column_invisible="True"/>
+                                </list>
                             </field>
                         </page>
                         <page string="Journal Summary">
                             <field name="summary_ids">
                                 <list>
                                     <field name="journal_code"/>
-                            <field name="entries"/>
-                            <field name="items"/>
-                            <field name="complete"/>
+                                    <field name="entries"/>
+                                    <field name="items"/>
+                                    <field name="complete"/>
                                     <field name="debit" invisible="not complete"/>
                                     <field name="credit" invisible="not complete"/>
                                     <field name="difference" invisible="not complete"/>
+                                    <field name="currency_id" column_invisible="True"/>
                                 </list>
                             </field>
                         </page>
                         <page string="Validation Information">
                             <group>
                                 <field name="user_id"/>
-                            <field name="uploaded_at"/>
-                            <field name="validated_at"/>
-                            <field name="validated_by"/>
-                            <field name="fingerprint"/>
-                            <field name="issue_count"/>
-                            <field name="totals_complete"/>
-                            <field name="counts_complete"/>
+                                <field name="uploaded_at"/>
+                                <field name="validated_at"/>
+                                <field name="validated_by"/>
+                                <field name="fingerprint"/>
+                                <field name="issue_count"/>
+                                <field name="totals_complete"/>
+                                <field name="counts_complete"/>
                             </group>
                         </page>
                     </notebook>
@@ -180,4 +200,3 @@
     <menuitem id="menu_mine" parent="menu_import" action="action_mine" sequence="1"/>
     <menuitem id="menu_batches" parent="menu_import" action="action_batches" groups="group_manager" sequence="2"/>
 </odoo>
-
