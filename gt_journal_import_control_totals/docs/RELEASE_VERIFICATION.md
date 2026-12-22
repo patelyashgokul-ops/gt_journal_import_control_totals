@@ -49,6 +49,9 @@ Elapsed seconds on a shared development host, one CSV run each. Lookup sums thre
 |10|20|0.0021|0.0451|0.508|3.488|
 |100|200|0.0149|0.0372|0.680|5.798|
 |500|1,000|0.1069|0.0358|2.587|39.527|
+|50|10,000|1.3801|0.9585|26.846|678.838|
+
+An independent join of batches to registry, moves and items checked all 16 committed batches on U. Every imported batch matched counts and totals, all moves were drafts in the intended company, and every unimported batch had zero claims. The 10,000-row run produced 51 claims and 50,000 per side. This is a shell capacity test. No maximum-size browser response time is implied.
 
 Use smaller independent imports for short request budgets. Existing journal history affects reference scans. The module performs grouped ORM creation and individual claim link assignments. Odoo still performs ordinary accounting checks.
 
