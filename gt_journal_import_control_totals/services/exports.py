@@ -35,7 +35,7 @@ def report(issues):
     return csv_bytes([keys] + [[issue[k] or '' for k in keys] for issue in issues])
 
 
-def template(kind):
+def template(kind, translate=str):
     if kind == 'csv':
         return csv_bytes([HEADERS, *SAMPLES])
     book = Workbook()
@@ -60,7 +60,7 @@ def template(kind):
                 cell.number_format = 'yyyy-mm-dd'
             elif key in ('debit', 'credit'):
                 cell.value = float(cell.value)
-                cell.number_format = '0.00'
+                cell.number_format = 'General'
     guide = book.create_sheet('Instructions')
     guide.column_dimensions['A'].width = 110
     for line in ('Journal import • Company currency only',
@@ -68,7 +68,7 @@ def template(kind):
                  'Keep identifiers as text. Use YYYY-MM-DD and positive amounts on one side only.',
                  'Use one reference per entry. Supply partner_reference and due_date for receivables and payables.',
                  'Enter independent control totals on the batch. Samples total 2 entries, 4 rows, 175 per side.'):
-        guide.append([line])
+        guide.append([translate(line)])
     guide['A1'].font = Font(bold=True, color='16445B')
     out = BytesIO()
     book.save(out)

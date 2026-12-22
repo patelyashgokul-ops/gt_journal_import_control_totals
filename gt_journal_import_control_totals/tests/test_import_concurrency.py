@@ -1,4 +1,4 @@
-"""Run in Odoo shell only on disposable gt162_p2_* databases. Uses real commits."""
+"""Run in Odoo shell only on disposable gt162_disposable_* databases. Uses real commits."""
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from time import perf_counter
@@ -12,7 +12,7 @@ BATCH = 'gt.journal.import.batch'
 
 
 def run(env, benchmark=False):
-    if not env.cr.dbname.startswith('gt162_p2_'):
+    if not env.cr.dbname.startswith(('gt162_disposable_', 'gt162_p2_')):
         raise RuntimeError('Disposable test database required')
     tag = uuid4().hex[:8]
     co = env['res.company'].create(dict(name='Race ' + tag, currency_id=env.ref('base.USD').id))

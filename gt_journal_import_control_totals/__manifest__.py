@@ -1,7 +1,7 @@
 {
     'name': 'Journal Import with Control Totals',
     'summary': 'Check journal files against independent accounting controls',
-    'version': '20.0.2.0.0',
+    'version': '20.0.3.0.0',
     'author': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
     'category': 'Accounting/Accounting',
@@ -12,5 +12,7 @@
     'external_dependencies': {'python': ['openpyxl', 'lxml']},
     'data': ['security/security.xml', 'security/ir.access.csv',
              'data/sequence.xml', 'views/batch.xml'],
+    'application': False,
+    'images': ['static/description/banner.png'],
     'installable': True,
 }

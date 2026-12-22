@@ -14,7 +14,7 @@ class Downloads(http.Controller):
         if not batch:
             return request.not_found()
         batch._authorize('read')
-        data = report(batch.issue_ids) if kind == 'errors' else template(kind)
+        data = report(batch.issue_ids) if kind == 'errors' else template(kind, request.env._)
         mime = ('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
                 if kind == 'xlsx' else 'text/csv; charset=utf-8')
         filename = 'validation-errors.csv' if kind == 'errors' else 'journal-template.' + kind

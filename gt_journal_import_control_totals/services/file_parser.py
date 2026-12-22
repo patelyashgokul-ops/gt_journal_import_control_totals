@@ -1,6 +1,7 @@
 import csv
 import re
 from datetime import datetime, time
+from decimal import Decimal
 from io import BytesIO, StringIO
 from zipfile import ZipFile
 
@@ -66,6 +67,13 @@ def _check_package(data):
                             'active_content', unsafe)
                 if tag in ('f', 'formula', 'externalReference', 'oleObject', 'definedName'):
                     raise InvalidFile('formula', _("Remove formulas, defined names and links."))
+                if tag == 'v' and node.text and node.getparent().get('t', 'n') == 'n':
+                    # openpyxl converts numeric cells to binary floats before validation.
+                    # Reject values that would lose digits during that conversion.
+                    text = node.text
+                    require(len(text) <= 64 and Decimal(text).is_finite()
+                            and Decimal(text) == Decimal(str(float(text))),
+                            'precision', _("Use exact Excel numbers or enter decimal amounts as text."))
                 if tag == 'row':
                     number = int(node.get('r', '0'))
                     require(last_row < number <= MAX_ROWS + 1,

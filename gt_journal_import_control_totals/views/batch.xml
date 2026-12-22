@@ -8,10 +8,17 @@
                 <field name="company_id"/>
                 <field name="user_id" required="0"/>
                 <field name="filename"/>
-                <field name="uploaded_at"/>
-                <field name="actual_rows"/>
+                <field name="uploaded_at" optional="hide"/>
+                <field name="counts_complete" column_invisible="True"/>
+                <field name="totals_complete" column_invisible="True"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="actual_entries" string="Entries" invisible="not counts_complete"/>
+                <field name="actual_rows" string="Rows" invisible="not counts_complete" optional="hide"/>
+                <field name="actual_debit" string="Debit" invisible="not totals_complete" optional="show"/>
+                <field name="actual_credit" string="Credit" invisible="not totals_complete" optional="hide"/>
+                <field name="imported_at" optional="show"/>
                 <field name="blocking_count" decoration-danger="blocking_count &gt; 0"/>
-                <field name="state" widget="badge" decoration-success="state == 'validated'" decoration-danger="state == 'validation_failed'"/>
+                <field name="state" widget="badge" decoration-success="state in ('validated', 'imported')" decoration-danger="state == 'validation_failed'"/>
             </list>
         </field>
     </record>
@@ -27,11 +34,14 @@
                 <field name="state"/>
                 <filter name="mine" string="My Batches" domain="[('user_id','=',uid)]"/>
                 <separator/>
-                <filter name="failed" string="Failed" domain="[('state','=','validation_failed')]"/>
+                <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
+                <filter name="imported" string="Imported" domain="[('state','=','imported')]"/>
+                <filter name="failed" string="Validation Failed" domain="[('state','=','validation_failed')]"/>
                 <filter name="validated" string="Validated" domain="[('state','=','validated')]"/>
                 <separator/>
                 <filter name="uploaded" string="Upload Date" date="uploaded_at"/>
                 <group>
+                    <filter name="date" string="Import Date" context="{'group_by':'imported_at'}"/>
                     <filter name="company" string="Company" context="{'group_by':'company_id'}"/>
                     <filter name="responsible" string="Responsible" context="{'group_by':'user_id'}"/>
                     <filter name="status" string="Status" context="{'group_by':'state'}"/>
@@ -45,7 +55,9 @@
         <field name="arch" type="xml">
             <form duplicate="0">
                 <header>
-                    <button invisible="state == 'imported'" name="action_validate"  string="Validate" type="object" class="oe_highlight"/>
+                    <button invisible="state != 'validated'" name="action_validate" string="Revalidate" type="object"/>
+                    <button invisible="state != 'validation_failed'" name="action_validate" string="Validate Again" type="object" class="oe_highlight"/>
+                    <button invisible="state != 'draft'" name="action_validate" string="Validate" type="object" class="oe_highlight"/>
                     <button name="action_report" string="Download Error Report" type="object" invisible="not issue_count"/>
                     <button name="action_import_entries" string="Create Draft Entries" type="object"
                             invisible="state != 'validated'" class="oe_highlight"
@@ -58,6 +70,12 @@
                             <field name="visible_entries" widget="statinfo" string="Journal Entries"/>
                         </button>
                     </div>
+                    <h1>
+                        <field name="name" required="0" placeholder="New batch"/>
+                    </h1>
+                    <div role="status" class="alert alert-success" invisible="state != 'imported'">
+                        Created <field name="imported_entries" class="oe_inline"/> draft entries. All controls matched. No entries were automatically posted.
+                    </div>
                     <group string="Original import snapshot" invisible="state != 'imported'">
                         <group>
                             <field name="imported_by"/><field name="imported_at"/>
@@ -69,9 +87,6 @@
                         </group>
                         <p colspan="2">Journal Summary shows original reconciled totals. Open Journal Entries for current values and status.</p>
                     </group>
-                    <h1>
-                        <field name="name" required="0" placeholder="New batch"/>
-                    </h1>
                     <div role="status" class="alert alert-success" invisible="state != 'validated'">All controls match. Import creates drafts only. Posting is a separate accounting action.</div>
                     <div role="status" class="alert alert-danger" invisible="state != 'validation_failed'">
                         <field name="failure" invisible="not failure"/> Correct the source or settings and validate again. Blocking issues <field name="blocking_count" class="oe_inline"/>
@@ -82,47 +97,78 @@
                             <field name="company_id" readonly="state == 'imported'" options="{'no_create': True}"/>
                             <field name="currency_id" readonly="1"/>
                             <field name="filename" readonly="state == 'imported'" invisible="1"/>
-                            <field name="source" readonly="state == 'imported'" filename="filename"/>
+                            <field name="user_id" required="0"/>
+                            <field name="uploaded_at" invisible="not uploaded_at"/>
+                            <field name="source" string="Source file" readonly="state == 'imported'" filename="filename"/>
                         </group>
-                        <group string="Templates">
-                            <div colspan="2">Replace sample codes before validating. Use company currency only.</div>
-                            <button type="object" name="action_xlsx" string="XLSX Template" class="btn-secondary"/>
-                            <button type="object" name="action_csv" string="CSV Template" class="btn-secondary"/>
-                        </group>
-                    </group>
-                    <p>Enter expected totals from an independent export summary.</p>
-                    <group col="3">
-                        <group string="Expected Controls">
-                            <field name="expected_entries" readonly="state == 'imported'"/>
-                            <field name="expected_rows" readonly="state == 'imported'"/>
-                            <field name="expected_debit" readonly="state == 'imported'"/>
-                            <field name="expected_credit" readonly="state == 'imported'"/>
-                        </group>
-                        <group string="Actual Totals" invisible="state == 'draft'">
-                            <field name="actual_entries" invisible="not counts_complete"/>
-                            <field name="actual_rows" invisible="not counts_complete"/>
-                            <field name="actual_debit" invisible="not totals_complete"/>
-                            <field name="actual_credit" invisible="not totals_complete"/>
-                        </group>
-                        <group string="Differences" invisible="state == 'draft'">
-                            <field name="entries_difference" invisible="not counts_complete"/>
-                            <field name="rows_difference" invisible="not counts_complete"/>
-                            <field name="debit_difference" invisible="not totals_complete"/>
-                            <field name="credit_difference" invisible="not totals_complete"/>
+                        <group string="Templates" invisible="state == 'imported'">
+                            <div colspan="2">One company per CSV or XLSX. Use miscellaneous journals and company currency. Maximum 10 MiB and 10,000 rows. Imports create drafts only.</div>
+                            <button type="object" name="action_xlsx" string="Download Excel Template" class="btn-secondary"/>
+                            <button type="object" name="action_csv" string="Download CSV Template" class="btn-secondary"/>
                         </group>
                     </group>
-                    <notebook>
-                        <page string="Validation Issues">
+                    <separator string="Control totals"/>
+                    <p invisible="state == 'imported'">Enter expected totals from an independent summary. Differences show actual minus expected.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle text-end">
+                            <thead class="table-light">
+                                <tr><th scope="col">Control</th><th scope="col">Expected</th><th scope="col">Actual</th><th scope="col">Difference</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row"><label for="expected_entries" string="Journal entries"/></th>
+                                    <td><field name="expected_entries" readonly="state == 'imported'"/></td>
+                                    <td><field name="actual_entries" invisible="not counts_complete"/></td>
+                                    <td><field name="entries_difference" invisible="not counts_complete" decoration-danger="entries_difference != 0"/></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><label for="expected_rows" string="Source rows"/></th>
+                                    <td><field name="expected_rows" readonly="state == 'imported'"/></td>
+                                    <td><field name="actual_rows" invisible="not counts_complete"/></td>
+                                    <td><field name="rows_difference" invisible="not counts_complete" decoration-danger="rows_difference != 0"/></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><label for="expected_debit" string="Total debit"/></th>
+                                    <td><field name="expected_debit" readonly="state == 'imported'"/></td>
+                                    <td><field name="actual_debit" invisible="not totals_complete"/></td>
+                                    <td><field name="debit_difference" invisible="not totals_complete" decoration-danger="debit_difference != 0"/></td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><label for="expected_credit" string="Total credit"/></th>
+                                    <td><field name="expected_credit" readonly="state == 'imported'"/></td>
+                                    <td><field name="actual_credit" invisible="not totals_complete"/></td>
+                                    <td><field name="credit_difference" invisible="not totals_complete" decoration-danger="credit_difference != 0"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <notebook invisible="state == 'draft'">
+                        <page string="Validation Issues" invisible="not issue_count">
                             <field name="issue_ids">
                                 <list decoration-danger="severity == 'error'">
                                     <field name="row_number"/>
                                     <field name="entry_id"/>
                                     <field name="field_name"/>
-                                    <field name="code"/>
-                                    <field name="severity"/>
+                                    <field name="code" string="Category"/>
+                                    <field name="severity" optional="hide"/>
                                     <field name="message"/>
                                     <field name="expected"/>
                                     <field name="actual"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Journal Summary">
+                            <p invisible="state != 'validation_failed'">Provisional breakdown. Invalid entries can span journals or have missing identifiers.</p>
+                            <field name="summary_ids">
+                                <list>
+                                    <field name="journal_code"/>
+                                    <field name="entries"/>
+                                    <field name="items"/>
+                                    <field name="complete"/>
+                                    <field name="debit" invisible="not complete"/>
+                                    <field name="credit" invisible="not complete"/>
+                                    <field name="difference" invisible="not complete"/>
+                                    <field name="currency_id" column_invisible="True"/>
                                 </list>
                             </field>
                         </page>
@@ -173,20 +219,6 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Journal Summary">
-                            <field name="summary_ids">
-                                <list>
-                                    <field name="journal_code"/>
-                                    <field name="entries"/>
-                                    <field name="items"/>
-                                    <field name="complete"/>
-                                    <field name="debit" invisible="not complete"/>
-                                    <field name="credit" invisible="not complete"/>
-                                    <field name="difference" invisible="not complete"/>
-                                    <field name="currency_id" column_invisible="True"/>
-                                </list>
-                            </field>
-                        </page>
                         <page string="Validation Information">
                             <group>
                                 <field name="user_id" required="0"/>
@@ -208,11 +240,13 @@
         <field name="name">Import Batches</field>
         <field name="res_model">gt.journal.import.batch</field>
         <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Create your first import batch</p><p>Download a template, then compare the file with your independent totals.</p></field>
     </record>
     <record id="action_mine" model="ir.actions.act_window">
         <field name="name">My Import Batches</field>
         <field name="res_model">gt.journal.import.batch</field>
         <field name="view_mode">list,form</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Create your first import batch</p><p>Download a template, then compare the file with your independent totals.</p></field>
         <field name="domain">[('user_id','=',uid)]</field>
     </record>
     <menuitem id="menu_import" parent="account.menu_finance" name="Journal Import" groups="group_accountant" sequence="65"/>

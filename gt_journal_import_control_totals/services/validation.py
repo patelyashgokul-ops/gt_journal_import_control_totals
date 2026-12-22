@@ -119,7 +119,10 @@ def validate(batch, data):
             matches = indexes[key][row[key]]
             if len(matches) != 1:
                 issue(target + ('_ambiguous' if matches else '_missing'), key,
-                      _("Supply one exact, active and accessible match."), line, actual=row[key])
+                      (_("More than one match. Use a unique active code or reference.") if matches else
+                       {"account": _("Account code was not found. Check the active company chart."),
+                        "journal": _("Journal was not found. Check the company and journal code."),
+                        "partner": _("Partner was not found. Check the exact partner reference.")}[target]), line, actual=row[key])
                 continue
             record = matches[0]
             line[target + '_id'] = record.id

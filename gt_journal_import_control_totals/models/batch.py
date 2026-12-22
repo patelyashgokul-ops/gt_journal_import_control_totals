@@ -20,10 +20,10 @@ class JournalImportBatch(models.Model):
     _order = 'id desc'
     _unique_name = models.Constraint('UNIQUE(name)', 'Batch number must be unique.')
 
-    name = fields.Char(required=True, readonly=True, copy=False)
+    name = fields.Char(string="Batch Number", required=True, readonly=True, copy=False)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company, index=True)
     currency_id = fields.Many2one(related='company_id.currency_id')
-    user_id = fields.Many2one('res.users', required=True, readonly=True, index=True)
+    user_id = fields.Many2one('res.users', string='Responsible', required=True, readonly=True, index=True)
     filename = fields.Char()
     source = fields.Binary(attachment=False, copy=False)
     fingerprint = fields.Char(readonly=True)
@@ -47,7 +47,7 @@ class JournalImportBatch(models.Model):
     totals_complete = fields.Boolean(readonly=True)
     counts_complete = fields.Boolean(readonly=True)
     issue_count = fields.Integer(readonly=True)
-    blocking_count = fields.Integer(readonly=True)
+    blocking_count = fields.Integer(string="Issues", readonly=True)
     line_ids = fields.One2many('gt.journal.import.line', 'batch_id', readonly=True)
     entry_ids = fields.One2many('gt.journal.import.line', 'batch_id', readonly=True,
                                 domain=[('entry_items', '>', 0)])
