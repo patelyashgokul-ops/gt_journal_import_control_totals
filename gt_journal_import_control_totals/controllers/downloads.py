@@ -10,7 +10,9 @@ class Downloads(http.Controller):
     def download(self, batch_id, kind):
         if kind not in ('csv', 'xlsx', 'errors'):
             return request.not_found()
-        batch = request.env['gt.journal.import.batch'].browse(batch_id)
+        batch = request.env['gt.journal.import.batch'].search([('id', '=', batch_id)], limit=1)
+        if not batch:
+            return request.not_found()
         batch._authorize('read')
         data = report(batch.issue_ids) if kind == 'errors' else template(kind)
         mime = ('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'

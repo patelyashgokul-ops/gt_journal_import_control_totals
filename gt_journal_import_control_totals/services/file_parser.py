@@ -1,6 +1,6 @@
 import csv
 import re
-from datetime import datetime
+from datetime import datetime, time
 from io import BytesIO, StringIO
 from zipfile import ZipFile
 
@@ -8,7 +8,7 @@ from lxml import etree
 from openpyxl import load_workbook
 
 from odoo.tools.translate import LazyTranslate
-_ = LazyTranslate(__name__)
+_ = LazyTranslate(__name__, default_lang='en_US')
 
 HEADERS = ('entry_id', 'journal_code', 'accounting_date', 'reference',
            'account_code', 'label', 'debit', 'credit', 'partner_reference', 'due_date')
@@ -31,6 +31,7 @@ def require(condition, code, message):
 def _check_package(data):
     unsafe = _("Use a plain XLSX without macros, external links or embedded objects.")
     require(data.startswith(b'PK\x03\x04'), 'workbook', _("Invalid workbook signature."))
+    require(data.count(b'PK\x01\x02') <= 128, 'zip_limit', _("Too many ZIP members."))
     with ZipFile(BytesIO(data)) as archive:
         parts = archive.infolist()
         names = {p.filename.casefold() for p in parts}
@@ -49,7 +50,8 @@ def _check_package(data):
             require(len(raw) == p.file_size and b'\0' not in raw and b'<!DOCTYPE' not in raw,
                     'unsafe_xml', unsafe)
             # Bound sparse dimensions and XML complexity before openpyxl allocates objects.
-            count = 0
+            count = last_row = 0
+            coordinates = set()
             for event, node in etree.iterparse(BytesIO(raw), events=('end',), resolve_entities=False,
                                            no_network=True, load_dtd=False):
                 count += 1
@@ -65,11 +67,17 @@ def _check_package(data):
                 if tag in ('f', 'formula', 'externalReference', 'oleObject', 'definedName'):
                     raise InvalidFile('formula', _("Remove formulas, defined names and links."))
                 if tag == 'row':
-                    require(0 < int(node.get('r', '0')) <= MAX_ROWS + 1,
+                    number = int(node.get('r', '0'))
+                    require(last_row < number <= MAX_ROWS + 1,
                             'row_limit', _("Use at most 10,000 data rows."))
+                    last_row = number
                 if tag == 'c':
-                    require(re.fullmatch('[A-P][1-9][0-9]{0,4}', node.get('r', '')),
+                    address = node.get('r', '')
+                    require(re.fullmatch('[A-P][1-9][0-9]{0,4}', address),
                             'column_limit', _("Use only columns A through P."))
+                    require(address not in coordinates and address[1:] == node.getparent().get('r'),
+                            'coordinate', _("Remove duplicate or misplaced cells."))
+                    coordinates.add(address)
                 if tag in ('v', 't'):
                     require(len(node.text or '') <= 4096, 'cell_limit', _("A cell exceeds 4,096 characters."))
                 node.clear()
@@ -87,7 +95,7 @@ def _excel(data):
                 for cell in cells:
                     require(cell.data_type not in ('f', 'e'), 'formula', _("Remove Excel formulas and errors."))
                     value = cell.value
-                    if isinstance(value, datetime) and not value.time():
+                    if isinstance(value, datetime) and value.time() == time.min:
                         value = value.date()
                     values.append(value)
                 if sheet.title == 'Entries':
@@ -115,11 +123,14 @@ def parse(filename, data):
     suffix = filename.lower().split('.')[-1]
     require('.' in filename and suffix in ('csv', 'xlsx'), 'format', _("Choose a CSV or XLSX file."))
     rows = []
+    characters = 0
     headers = None
     try:
         for number, values in (_csv(data) if suffix == 'csv' else _excel(data)):
             require(len(values) <= 16, 'column_limit', _("Use at most 16 columns."))
             cells = ['' if v is None else str(v) for v in values]
+            characters += sum(map(len, cells))
+            require(characters <= 2 * MAX_SIZE, 'text_limit', _("Excessive expanded cell text."))
             require(all(len(v) <= 4096 and '\0' not in v for v in cells),
                     'cell_limit', _("Remove NUL characters or cells longer than 4,096 characters."))
             if not any(cells):

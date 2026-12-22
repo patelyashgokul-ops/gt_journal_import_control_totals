@@ -16,7 +16,7 @@ class ImportCase(TransactionCase):
 
     @classmethod
     def user(cls, name, company, group=GROUP):
-        return new_test_user(cls.env, login=name, groups='base.group_user,' + group,
+        return new_test_user(cls.env, login=name, groups='base.group_user,' + group, context={'no_reset_password': True},
                              company_id=company.id, company_ids=[Command.set(company.ids)])
 
     @classmethod
