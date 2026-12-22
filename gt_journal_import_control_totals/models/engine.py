@@ -111,7 +111,7 @@ class ImportEngine(models.Model):
     def _reconcile_import(self, groups, summaries, moves):
         def check(ok):
             if not ok:
-                raise ValidationError(_('Created journal items differ from the validated source. Review accounting settings.'))
+                raise ValidationError(self.env._('Created journal items differ from the validated source. Review accounting settings.'))
 
         self.env.flush_all()
         moves.line_ids.invalidate_recordset()

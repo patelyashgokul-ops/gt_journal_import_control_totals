@@ -63,12 +63,15 @@ def template(kind, translate=str):
                 cell.number_format = 'General'
     guide = book.create_sheet('Instructions')
     guide.column_dimensions['A'].width = 110
-    for line in ('Journal import • Company currency only',
-                 'Replace sample accounts and miscellaneous journal codes with valid codes for your company.',
-                 'Keep identifiers as text. Use YYYY-MM-DD and positive amounts on one side only.',
-                 'Use one reference per entry. Supply partner_reference and due_date for receivables and payables.',
-                 'Enter independent control totals on the batch. Samples total 2 entries, 4 rows, 175 per side.'):
-        guide.append([translate(line)])
+    _ = translate
+    for line in (
+        _('Journal import • Company currency only'),
+        _('Replace sample accounts and miscellaneous journal codes with valid codes for your company.'),
+        _('Keep identifiers as text. Use YYYY-MM-DD and positive amounts on one side only.'),
+        _('Use one reference per entry. Supply partner_reference and due_date for receivables and payables.'),
+        _('Enter independent control totals on the batch. Samples total 2 entries, 4 rows, 175 per side.'),
+    ):
+        guide.append([line])
     guide['A1'].font = Font(bold=True, color='16445B')
     out = BytesIO()
     book.save(out)

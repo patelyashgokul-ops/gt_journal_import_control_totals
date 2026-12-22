@@ -57,8 +57,35 @@ Use smaller independent imports for short request budgets. Existing journal hist
 
 ## Distribution
 
-SHA256SUMS identifies the 29 customer files. Syntax compilation covered production and test Python. The temporary verification archive used a single addon root and a positive inclusion list. CRC, traversal, extraction and byte comparisons succeeded. All eight PNGs decoded and the HTML image paths resolved. README, LICENSE and COPYRIGHT are included. Tests and internal evidence remain in development only. Verification archive SHA-256 was 13a228a7161e88c1ab194f551bdcc91047aed5299613e25254707da7d2f7b0c6. No customer ZIP is supplied.
+SHA256SUMS identifies the 29 customer files. Syntax compilation covered production and test Python. The temporary verification archive used a single addon root and a positive inclusion list. CRC, traversal, extraction and byte comparisons succeeded. All eight PNGs decoded and the HTML image paths resolved. README, LICENSE and COPYRIGHT are included. Tests and internal evidence remain in development only. Final verification archive SHA-256 was 0a67295066cc78212efbb2a602b01a0a50653abe8f14e97d9fef3bea80fb8df0. No customer ZIP is supplied.
 
 The local Odoo LICENSE covers Community and account under LGPLv3. The addon depends on unmodified installed libraries, including openpyxl (MIT), lxml (BSD-3-Clause) and the Odoo PostgreSQL driver (LGPL with exceptions). No dependency source, binaries or fonts are redistributed. Original vector shapes and system-rendered Arial text were rasterized in Edge. The UI images show installed Community software with synthetic data. OPL-1 text and publisher copyright are included. This is a technical licensing review, not legal clearance.
 
-The [Odoo vendor guidelines](https://apps.odoo.com/apps/vendor-guidelines) allow USD, OPL-1 and mailto links. The specified 33-character product name exceeds the suggested 25 characters. Retained by request. No separate approved store design prompt was identified. The store presentation follows the supplied provisional direction. Confirm branding and name before submission.
+The [Odoo vendor guidelines](https://apps.odoo.com/apps/vendor-guidelines) allow USD, OPL-1 and mailto links. The specified 34-character product name exceeds the suggested 25 characters. Retained by request. No separate approved store design prompt was identified. The store presentation follows the supplied provisional direction. Confirm branding and name before submission.
+
+## Scenario trace
+
+TEST_METHODS.csv lists the individual methods. Scenario identifiers are logical coverage, not independent executions. These mappings retain the earlier numbering overlap. The initial install-and-test invocation was interrupted after 41 starts. The repeat on A without -i or -u completed all 91 addon methods. Odoo reported 93 total including web tests. The interrupted run is excluded. The final translation changes bind the reconciliation error to the current environment and expose template guidance for extraction.
+
+| Scenarios | Verification |
+|---|---|
+|T01–57|Numbered test_parser and test_workflow methods, including malformed inputs, source precision, controls, permissions and corrections|
+|Original T58–65|Partner maturity, precision, authenticated downloads, workbook validation, manager isolation, archived account, ambiguous partner and package checks in those same files|
+|T58–72|TestAtomic.test_58_72_drafts checks journal, date, accounts, labels, refs, partner, maturity, amounts, aggregation, drafts, no payments and no reconciliation|
+|T73–78|test_73_74_extra and test_75_78_invalid check reconciliation, missing validation, changed inputs, forgery and staged changes|
+|T79–83|Numbered journal, account, lock, duplicate and currency preflight tests|
+|T84–94|test_84_87_92_94_duplicates, test_88_company and test_89_91_correction cover replay, reservations, company separation and recovery|
+|T95–101|test_95_101_rollback and test_technical_rollback check savepoint recovery and sanitization|
+|T102–108|Independent PostgreSQL workers described above|
+|T109–122|test_109_122_permissions, test_untrusted_context and test_native_import_state check effective access, protected metadata and context|
+|T123–131|test_123_131_lifecycle, test_cancel_preserves_reference and trace fields in Edge|
+|T132|Original parser, workflow and HTTP regression methods|
+|T133–138|check_delivery.py, fresh install C and seeded upgrade U|
+|T139–142|test_60_downloads, test_141_inline_evidence and test_142_all_columns. No attachment stores the source. A separate attachment could neither replace nor erase it.|
+|T143–145|test_143_increment, the maximum workload, test_145_structure, test_xlsx_precision and test_57_no_moves|
+|T146–147|test_123_131_lifecycle posts with standard rights and creates an unlinked reversal|
+|T148–151|Edge walkthrough and role checks, including the manager list, owner actions and restricted navigation|
+|T152–156|Asset and checksum verifier, README review, C extracted installation, A removal and reinstall, source inclusion and credential review|
+|T157|Acceptance matrix and gates below|
+
+Global company and accounting rules intersect with preparer or manager permissions. Managers can see other owners' batches only in their authorized companies. Validation elevates only derived detail creation/deletion and generic conflict detection. The engine reserves and links claims and records failure details under elevation after batch authorization. Move deletion and company checks inspect hidden claims for integrity. Move creation runs as the authorized user. The public source field is inline and protected by those same batch rules. The audit record is not immutable against administrators.
