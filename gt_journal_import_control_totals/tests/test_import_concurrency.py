@@ -24,6 +24,10 @@ def run(env, benchmark=False):
         name=tag, login=tag, company_id=company, company_ids=[Command.set([company])],
         group_ids=[Command.set(groups)]))
     uid = user.id
+    manager = env['res.users'].with_context(no_reset_password=True).create(dict(
+        name='Manager ' + tag, login='mgr' + tag, company_id=company, company_ids=[Command.set([company])],
+        group_ids=[Command.set(groups + [env.ref('gt_journal_import_control_totals.group_manager').id])]))
+    manager_id = manager.id
     journal = env['account.journal'].with_company(co).create(
         dict(name='Race', code='GT01', company_id=company, type='general'))
     for code in ('001200', '001201'):
@@ -67,14 +71,16 @@ def run(env, benchmark=False):
 
         def worker(second):
             with registry.cursor() as cr:
-                record = api.Environment(cr, uid, ctx)[BATCH].browse(right if second else left)
+                actor = manager_id if second else uid
+                record = api.Environment(cr, actor, ctx)[BATCH].browse(right if second else left)
                 assert record.state == 'validated'
                 cr.execute('SELECT pg_backend_pid()')
                 pid = cr.fetchone()[0]
                 ready.wait()
                 try:
                     if second and case == 106:
-                        record.write(dict(expected_rows=3))
+                        updated = record.source.content.replace(b'Item', b'Changed')
+                        record.write(dict(source=BinaryBytes(updated), expected_rows=3))
                     elif second and case == 107:
                         record.action_validate()
                     else:
@@ -94,6 +100,7 @@ def run(env, benchmark=False):
         if case >= 106 and batches.state != 'imported':
             if case == 106:
                 assert batches.state == 'draft' and not batches.snapshot
+                assert b'Changed' in batches.source.content
                 batches.expected_rows = 2
                 batches.action_validate()
             batches.with_user(uid).with_context(ctx).action_import_entries()
@@ -102,6 +109,9 @@ def run(env, benchmark=False):
         print(case, outcome, batches.mapped('state'), flush=True)
         assert len(batches.filtered(lambda b: b.state == 'imported')) == count
         assert len(batches.claim_ids) == 2*count and len(batches.claim_ids.move_id) == count
+        if case == 106:
+            label = 'Changed' if b'Changed' in batches.source.content else 'Item'
+            assert set(batches.claim_ids.move_id.line_ids.mapped('name')) == {label}
         if case in (103, 104):
             assert any('claimed' in (failure or '') for _, _, failure in outcome), outcome
     assert env['account.move'].search_count([('journal_id', '=', journal.id)]) == 7
