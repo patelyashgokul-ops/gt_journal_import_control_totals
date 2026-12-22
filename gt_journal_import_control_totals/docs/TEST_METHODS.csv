@@ -2,6 +2,7 @@ Source,Method,Result
 tests/test_atomic_import.py,TestAtomic.test_109_122_permissions,PASS
 tests/test_atomic_import.py,TestAtomic.test_123_131_lifecycle,PASS
 tests/test_atomic_import.py,TestAtomic.test_141_inline_evidence,PASS
+tests/test_atomic_import.py,TestAtomic.test_151_menu_visibility,PASS
 tests/test_atomic_import.py,TestAtomic.test_58_72_drafts,PASS
 tests/test_atomic_import.py,TestAtomic.test_73_74_extra,PASS
 tests/test_atomic_import.py,TestAtomic.test_75_78_invalid,PASS
@@ -16,8 +17,10 @@ tests/test_atomic_import.py,TestAtomic.test_89_91_correction,PASS
 tests/test_atomic_import.py,TestAtomic.test_95_101_rollback,PASS
 tests/test_atomic_import.py,TestAtomic.test_authorized_companies,PASS
 tests/test_atomic_import.py,TestAtomic.test_cancel_preserves_reference,PASS
+tests/test_atomic_import.py,TestAtomic.test_company_currency_drafts,PASS
 tests/test_atomic_import.py,TestAtomic.test_incomplete_and_offsetting,PASS
 tests/test_atomic_import.py,TestAtomic.test_native_import_state,PASS
+tests/test_atomic_import.py,TestAtomic.test_sales_journal_blocked,PASS
 tests/test_atomic_import.py,TestAtomic.test_same_code_new_resolution,PASS
 tests/test_atomic_import.py,TestAtomic.test_technical_rollback,PASS
 tests/test_atomic_import.py,TestAtomic.test_untrusted_context,PASS
