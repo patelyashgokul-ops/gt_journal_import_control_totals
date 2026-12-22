@@ -1,10 +1,9 @@
 import csv
 from io import BytesIO, StringIO
-from unittest import TestCase
 
 from openpyxl import load_workbook
 
-from odoo.tests import tagged
+from odoo.tests.common import TransactionCase
 
 from ..services.exports import template, csv_bytes
 from ..services.file_parser import parse, InvalidFile, HEADERS, MAX_SIZE, MAX_ROWS
@@ -21,8 +20,7 @@ def workbook(cell=None, value=None, extra=False):
     return stream.getvalue()
 
 
-@tagged('standard', 'at_install')
-class TestParser(TestCase):
+class TestParser(TransactionCase):
     def reject(self, data, code, ext='csv'):
         with self.assertRaises(InvalidFile) as error:
             parse('file.' + ext, data)
