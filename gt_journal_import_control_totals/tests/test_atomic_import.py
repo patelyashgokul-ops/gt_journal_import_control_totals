@@ -291,3 +291,32 @@ class TestAtomic(ImportCase):
         batch.action_validate()
         self.assertEqual(self.imported(batch).company_id.id, self.other.id)
         self.assertEqual(self.imported(self.check_batch()).company_id.id, self.co.id)
+
+    def test_company_currency_drafts(self):
+        for currency, value in [('base.JPY', '100'), ('base.KWD', '10.125')]:
+            self.env.ref(currency).active = True
+            company = self.company('Ledger ' + currency, currency)
+            self.journal('GT01', company)
+            self.account('001200', company)
+            self.account('001201', company)
+            user = self.user('import_' + currency.split('.')[1], company)
+            model = self.Batch.with_user(user).with_context(allowed_company_ids=company.ids)
+            rows = self.entry()
+            rows[0]['debit'] = rows[1]['credit'] = value
+            batch = model.create(dict(company_id=company.id, filename='currency.csv',
+                                      source=self.csv(rows), expected_rows=2, expected_entries=1,
+                                      expected_debit=float(value), expected_credit=float(value)))
+            batch.action_validate()
+            self.assertEqual(batch.state, 'validated', batch.issue_ids.mapped('code'))
+            move = self.imported(batch)
+            self.assertEqual(move.currency_id.id, company.currency_id.id)
+            self.assertEqual(sum(move.line_ids.mapped('debit')), float(value))
+            self.assertEqual(sum(move.line_ids.mapped('credit')), float(value))
+
+    def test_151_menu_visibility(self):
+        mine = self.env.ref('gt_journal_import_control_totals.menu_mine').id
+        review = self.env.ref('gt_journal_import_control_totals.menu_batches').id
+        for user, expected in ((self.normal, set()), (self.owner, {mine}),
+                               (self.manager, {mine, review})):
+            menus = self.env['ir.ui.menu'].with_user(user).with_context(allowed_company_ids=self.co.ids)
+            self.assertEqual({mine, review}.intersection(menus._visible_menu_ids()), expected)
