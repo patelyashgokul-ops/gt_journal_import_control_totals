@@ -6,7 +6,7 @@
             <list import="0">
                 <field name="name"/>
                 <field name="company_id"/>
-                <field name="user_id"/>
+                <field name="user_id" required="0"/>
                 <field name="filename"/>
                 <field name="uploaded_at"/>
                 <field name="actual_rows"/>
@@ -23,7 +23,7 @@
                 <field name="name"/>
                 <field name="filename"/>
                 <field name="company_id"/>
-                <field name="user_id"/>
+                <field name="user_id" required="0"/>
                 <field name="state"/>
                 <filter name="mine" string="My Batches" domain="[('user_id','=',uid)]"/>
                 <separator/>
@@ -70,7 +70,7 @@
                         <p colspan="2">Journal Summary shows original reconciled totals. Open Journal Entries for current values and status.</p>
                     </group>
                     <h1>
-                        <field name="name" placeholder="New batch"/>
+                        <field name="name" required="0" placeholder="New batch"/>
                     </h1>
                     <div role="status" class="alert alert-success" invisible="state != 'validated'">All controls match. Import creates drafts only. Posting is a separate accounting action.</div>
                     <div role="status" class="alert alert-danger" invisible="state != 'validation_failed'">
@@ -189,7 +189,7 @@
                         </page>
                         <page string="Validation Information">
                             <group>
-                                <field name="user_id"/>
+                                <field name="user_id" required="0"/>
                                 <field name="uploaded_at"/>
                                 <field name="validated_at"/>
                                 <field name="validated_by"/>
