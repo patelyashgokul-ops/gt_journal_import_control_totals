@@ -2,6 +2,12 @@
 
 Golok Technology · gt_journal_import_control_totals · 20.0.3.0.0 · USD 19 · OPL-1
 
+## Store page update after release verification
+
+Only static/description/index.html changed in the customer file set. The existing 256 × 256 icon and 1200 × 600 banner are now both shown on the page alongside the six original application screenshots. Edge rendered the local page at widths of 320, 375, 768 and 1440 pixels without horizontal overflow or page errors. All eight images loaded at each width and all three email links passed the delivery check. The live marketplace rendering was not tested.
+
+SHA256SUMS now covers the updated page. The earlier archive hash and installation results below apply to the preceding page revision. The updated 29 files passed tests/check_delivery.py. No new archive was created.
+
 ## Environment and reproduction
 
 22 December 2026, Windows x64, local Odoo Community 20.0 source, Python 3.14.6, PostgreSQL 18.4, psycopg2-binary 2.9.13, openpyxl 3.1.2, lxml 6.0.2. Edge 159 via Playwright 1.65.2. All records synthetic. The environment also logged an optional missing markdown2 dependency for mail attachment rendering.
