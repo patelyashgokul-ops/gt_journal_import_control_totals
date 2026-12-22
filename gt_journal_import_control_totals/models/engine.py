@@ -54,6 +54,8 @@ class ImportEngine(models.Model):
         moves = self.env['account.move'].search([('id', 'in', self.claim_ids.move_id.ids)])
         return dict(type='ir.actions.act_window', name=_('Current Journal Entries'),
                     res_model='account.move', view_mode='list,form', domain=[('id', 'in', moves.ids)],
+                    views=[(self.env.ref('account.view_move_tree').id, 'list'),
+                           (self.env.ref('account.view_move_form').id, 'form')],
                     context={'create': False})
 
     def _snapshot(self, results, lines, summaries):

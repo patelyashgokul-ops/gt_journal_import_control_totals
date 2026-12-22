@@ -233,4 +233,5 @@ class TestAtomic(ImportCase):
         self.assertFalse(reverse.gt_journal_import_batch_id)
         self.assertFalse(reverse.gt_journal_import_source_entry_id)
         self.assertEqual(batch.visible_entries, 1)
+        self.assertEqual(batch.action_entries()['views'][0], (self.env.ref('account.view_move_tree').id, 'list'))
         self.assertEqual(batch.action_entries()['domain'], [('id', 'in', move.ids)])
