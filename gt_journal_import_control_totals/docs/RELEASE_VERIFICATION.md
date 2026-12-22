@@ -16,7 +16,21 @@ odoo-bin -d A -i M --test-tags /M --http-port=18315 --stop-after-init --no-http
 odoo-bin -d U --http-interface=127.0.0.1 --http-port=18313 --max-cron-threads=0 --no-database-list
 odoo-bin shell -d U --no-http
 odoo-bin -d C -i account --without-demo --skip-auto-install --stop-after-init --no-http
+python .test/package.py
+python tests/check_delivery.py .test/verify.zip
+odoo-bin -d C -i M --without-demo --skip-auto-install --http-port=18316 --addons-path=standard-addons,.test/extracted --stop-after-init --no-http
+odoo-bin module uninstall -d A M
+odoo-bin -d A -i M --http-port=18319 --stop-after-init --no-http
+odoo-bin -d A --test-tags /M --http-port=18315 --stop-after-init --no-http
+python -X utf8 -u .test/edge.py
+python .test/audit.py upgrade
 ```
+
+The .test paths identify temporary verification tools removed at cleanup. The permanent customer checksum check runs as python tests/check_delivery.py without a ZIP. For an archive repeat, put exactly the paths from SHA256SUMS below one directory named for the technical module, then pass the ZIP path as the first argument. Use only standard addons and the extraction parent as module roots.
+
+Database C installed the extracted files on a clean accounting database. After the translation corrections, uninstall and install from the rebuilt archive also succeeded there. The registry had 19 modules, version 20.0.3.0.0 installed and zero batches. The source tree was outside the configured addons path.
+
+Database A contained a separate standard entry before installation. A later import created batch 112 and move 59. Before removal there were two claims and two trace fields. Uninstall eliminated the batch and registry tables, inline file and trace fields. Both the original move 1 with lines 1/2 and the imported move 59 with lines 113/114 retained their IDs, references and opposite balances of 10 throughout. Reinstall restored both tables and both fields with zero batches. Historical duplicate protection is lost on removal.
 
 In a new disposable database prefixed gt162_disposable_ with the addon installed, run the following in Odoo shell. These tests commit. The measured race used the same harness with a temporary database prefix. Benchmark instrumentation wrapped validation.parse, _index and _existing with perf_counter and materialized the reference generator. For the maximum row measurement use 50 entries of 100 identical debit/credit pairs each and controls of 50,000 per side.
 
