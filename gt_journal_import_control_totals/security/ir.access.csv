@@ -1,0 +1,13 @@
+id,name,model_id,group_id/id,operation,domain
+company_batch,Company batch,gt.journal.import.batch,,crud,"[('company_id','in',company_ids)] if user.has_group('account.group_account_user') else [(0,'=',1)]"
+own_batch,Own batch,gt.journal.import.batch,gt_journal_import_control_totals.group_accountant,crud,"[('user_id','=',user.id)]"
+manage_batch,Review batch,gt.journal.import.batch,gt_journal_import_control_totals.group_manager,crud,
+company_line,Company line,gt.journal.import.line,,crud,"[('company_id','in',company_ids)] if user.has_group('account.group_account_user') else [(0,'=',1)]"
+own_line,Own line,gt.journal.import.line,gt_journal_import_control_totals.group_accountant,r,"[('batch_id.user_id','=',user.id)]"
+manage_line,Review line,gt.journal.import.line,gt_journal_import_control_totals.group_manager,r,
+company_issue,Company issue,gt.journal.import.issue,,crud,"[('company_id','in',company_ids)] if user.has_group('account.group_account_user') else [(0,'=',1)]"
+own_issue,Own issue,gt.journal.import.issue,gt_journal_import_control_totals.group_accountant,r,"[('batch_id.user_id','=',user.id)]"
+manage_issue,Review issue,gt.journal.import.issue,gt_journal_import_control_totals.group_manager,r,
+company_summary,Company summary,gt.journal.import.summary,,crud,"[('company_id','in',company_ids)] if user.has_group('account.group_account_user') else [(0,'=',1)]"
+own_summary,Own summary,gt.journal.import.summary,gt_journal_import_control_totals.group_accountant,r,"[('batch_id.user_id','=',user.id)]"
+manage_summary,Review summary,gt.journal.import.summary,gt_journal_import_control_totals.group_manager,r,
