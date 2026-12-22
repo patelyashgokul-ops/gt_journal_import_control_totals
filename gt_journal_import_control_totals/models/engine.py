@@ -185,5 +185,11 @@ class ImportEngine(models.Model):
             message = _('Unexpected accounting error. Contact your administrator with the batch number.')
         else:
             return {'type': 'ir.actions.client', 'tag': 'reload'}
-        batch._save(dict(state='validation_failed', failure=message, snapshot=False))
+        # The savepoint has rolled back. Keep the failure downloadable alongside
+        # the unchanged source and staging until the next validation or edit.
+        batch.env['gt.journal.import.issue'].sudo().create({
+            'batch_id': batch.id, 'code': 'import_failure', 'message': message,
+        })
+        batch._save(dict(state='validation_failed', failure=message, snapshot=False,
+                         blocking_count=1, issue_count=1))
         return {'type': 'ir.actions.client', 'tag': 'reload'}

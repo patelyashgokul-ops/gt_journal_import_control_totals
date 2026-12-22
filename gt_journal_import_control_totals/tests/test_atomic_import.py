@@ -18,6 +18,8 @@ class TestAtomic(ImportCase):
         batch.action_import_entries()
         self.assertEqual(batch.state, 'validation_failed')
         self.assertTrue(batch.failure)
+        self.assertEqual(batch.issue_ids.code, 'import_failure')
+        self.assertEqual(batch.blocking_count, 1)
         self.assertFalse(batch.claim_ids)
         self.assertFalse(batch.imported_at)
 
