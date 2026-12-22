@@ -2,7 +2,7 @@ import hashlib
 import re
 
 from odoo import api, fields, models, _
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, LockError, ValidationError
 from odoo.tools.binary import BinaryBytes
 
 from ..services.file_parser import MAX_SIZE
@@ -31,7 +31,7 @@ class JournalImportBatch(models.Model):
     validated_at = fields.Datetime(readonly=True)
     validated_by = fields.Many2one('res.users', readonly=True)
     state = fields.Selection([('draft', 'Draft'), ('validation_failed', 'Validation Failed'),
-                              ('validated', 'Validated')], default='draft', required=True, readonly=True)
+                              ('validated', 'Validated'), ('imported', 'Imported')], default='draft', required=True, readonly=True)
     expected_entries = fields.Integer()
     actual_entries = fields.Integer(readonly=True)
     entries_difference = fields.Integer(readonly=True)
@@ -61,9 +61,20 @@ class JournalImportBatch(models.Model):
         if self and self.company_id - self.env.companies:
             raise AccessError(_("Activate the batch company first."))
 
-    def _editable(self, operation='write'):
+    def _save(self, values):
+        return super().write(values)
+
+    def _lock_batch(self, operation='write'):
         self._authorize(operation)
-        self.lock_for_update()
+        try:
+            self.lock_for_update()
+        except LockError:
+            raise ValidationError(_("Batch in use. Refresh and retry.")) from None
+        self.invalidate_recordset()
+        self._authorize(operation)
+
+    def _editable(self, operation='write'):
+        self._lock_batch(operation)
         if any(b.state not in OPEN for b in self):
             raise ValidationError(_("This batch is closed."))
 
@@ -129,7 +140,7 @@ class JournalImportBatch(models.Model):
         return self._empty_results()
 
     def _empty_results(self):
-        return dict.fromkeys(['validated_at', 'validated_by', 'fingerprint', 'totals_complete',
+        return dict.fromkeys(['snapshot', 'failure', 'validated_at', 'validated_by', 'fingerprint', 'totals_complete',
                               'counts_complete', 'issue_count', 'blocking_count',
                               *('actual_' + k for k in CONTROLS), *(k + '_difference' for k in CONTROLS)], False)
 
@@ -162,7 +173,9 @@ class JournalImportBatch(models.Model):
                       validated_at=fields.Datetime.now(), validated_by=self.env.uid,
                       issue_count=len(issues), blocking_count=len(issues),
                       state='validation_failed' if issues else 'validated')
-        super(JournalImportBatch, batch).write(values)
+        batch._save(values)
+        if not issues:
+            batch._save({'snapshot': batch._snapshot(results, lines, summaries)})
         return True
 
     def _download(self, kind):

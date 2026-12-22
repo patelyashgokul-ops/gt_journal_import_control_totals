@@ -8,7 +8,7 @@ from time import perf_counter
 from psycopg2.errors import UniqueViolation
 
 from odoo import Command, fields, models, _
-from odoo.exceptions import AccessError, LockError, UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 from .batch import CONTROLS, SIDES, validate
 from .registry import REGISTRY, TRACE
@@ -59,7 +59,7 @@ class ImportEngine(models.Model):
     def _snapshot(self, results, lines, summaries):
         def evidence(records):
             names = [name for name, field in records._fields.items()
-                     if field.store and not field.automatic and not field.related and name != 'batch_id']
+                     if field.store and name not in ("id", "create_uid", "create_date", "write_uid", "write_date") and not field.related and name != 'batch_id']
             return sorted(digest(row) for row in records.read(names, load=None))
 
         return digest([
@@ -153,7 +153,7 @@ class ImportEngine(models.Model):
         for key, move in zip(groups, moves):
             claims[key].write({'move_id': move.id})
         moves.invalidate_recordset(list(TRACE))
-        super(ImportEngine, self).write(dict(totals, state='imported', imported_at=fields.Datetime.now(),
+        self._save(dict(totals, state='imported', imported_at=fields.Datetime.now(),
                                             imported_by=self.env.uid, reconciled=True,
                                             duration=perf_counter() - start))
 
@@ -184,5 +184,5 @@ class ImportEngine(models.Model):
             message = _('Unexpected accounting error. Contact your administrator with the batch number.')
         else:
             return {'type': 'ir.actions.client', 'tag': 'reload'}
-        super(ImportEngine, batch).write(dict(state='validation_failed', failure=message, snapshot=False))
+        batch._save(dict(state='validation_failed', failure=message, snapshot=False))
         return {'type': 'ir.actions.client', 'tag': 'reload'}

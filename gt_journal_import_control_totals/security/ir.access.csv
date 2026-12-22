@@ -11,3 +11,7 @@ manage_issue,Review issue,gt.journal.import.issue,gt_journal_import_control_tota
 company_summary,Company summary,gt.journal.import.summary,,crud,"[('company_id','in',company_ids)] if user.has_group('account.group_account_user') else [(0,'=',1)]"
 own_summary,Own summary,gt.journal.import.summary,gt_journal_import_control_totals.group_accountant,r,"[('batch_id.user_id','=',user.id)]"
 manage_summary,Review summary,gt.journal.import.summary,gt_journal_import_control_totals.group_manager,r,
+
+company_registry,Company registry,gt.journal.import.registry,,crud,"[('company_id','in',company_ids)] if user.has_group('account.group_account_user') else [(0,'=',1)]"
+own_registry,Own registry,gt.journal.import.registry,gt_journal_import_control_totals.group_accountant,r,"[('batch_id.user_id','=',user.id)]"
+manage_registry,Review registry,gt.journal.import.registry,gt_journal_import_control_totals.group_manager,r,

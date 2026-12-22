@@ -284,7 +284,7 @@ class TestWorkflow(ImportCase):
 
 class TestDownloads(HttpCase):
     def test_60_downloads(self):
-        options = dict(groups='base.group_user,' + GROUP, context={'no_reset_password': True})
+        options = dict(groups='base.group_user,account.group_account_user,' + GROUP, context={'no_reset_password': True})
         owner = new_test_user(self.env, login='gt162_download', **options)
         peer = new_test_user(self.env, login='gt162_peer', **options)
         batch = self.env['gt.journal.import.batch'].with_user(owner).create({})

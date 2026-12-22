@@ -182,6 +182,18 @@ def validate(batch, data):
     for line in _existing(batch, references):
         issue('existing', 'reference', _("This journal reference is already in use."), line)
 
+    # Only return generic conflicts, even for a different owner's claims.
+    registry = env['gt.journal.import.registry'].sudo()
+    import hashlib
+    if registry.search_count(own + [('fingerprint', '=', hashlib.sha256(data).hexdigest())], limit=1):
+        issue('file_used', 'source', _("This file has already been imported."))
+    if references:
+        claims = registry.search(own + [('journal_id', 'in', list({k[0] for k in references})),
+                                        ('normalized', 'in', list({k[1] for k in references}))])
+        for claim in claims:
+            if line := references.get((claim.journal_id.id, claim.normalized)):
+                issue('claimed', 'reference', _("This journal reference was already imported."), line)
+
     complete = all(i['amounts_valid'] for i in lines)
     if max(totals.values()) > Decimal(str(currency.rounding)) * 10**13:
         issue('range', 'source', _("Batch totals exceed the supported range."))

@@ -45,25 +45,44 @@
         <field name="arch" type="xml">
             <form duplicate="0">
                 <header>
-                    <button name="action_validate" string="Validate" type="object" class="oe_highlight"/>
-                    <button name="action_report" string="Download Issues" type="object" invisible="not issue_count"/>
+                    <button invisible="state == 'imported'" name="action_validate"  string="Validate" type="object" class="oe_highlight"/>
+                    <button name="action_report" string="Download Error Report" type="object" invisible="not issue_count"/>
+                    <button name="action_import_entries" string="Create Draft Entries" type="object"
+                            invisible="state != 'validated'" class="oe_highlight"
+                            confirm="This action will create draft journal entries. No entries will be automatically posted."/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_entries" type="object" class="oe_stat_button" icon="fa-book" invisible="state != 'imported'">
+                            <field name="visible_entries" widget="statinfo" string="Journal Entries"/>
+                        </button>
+                    </div>
+                    <group string="Original import snapshot" invisible="state != 'imported'">
+                        <group>
+                            <field name="imported_by"/><field name="imported_at"/>
+                            <field name="duration"/><field name="reconciled"/>
+                        </group>
+                        <group>
+                            <field name="imported_entries"/><field name="imported_rows"/>
+                            <field name="imported_debit"/><field name="imported_credit"/>
+                        </group>
+                        <p colspan="2">Journal Summary shows original reconciled totals. Open Journal Entries for current values and status.</p>
+                    </group>
                     <h1>
                         <field name="name" placeholder="New batch"/>
                     </h1>
-                    <div role="status" class="alert alert-success" invisible="state != 'validated'">All controls match. Validation only. No entries created.</div>
+                    <div role="status" class="alert alert-success" invisible="state != 'validated'">All controls match. Import creates drafts only. Posting is a separate accounting action.</div>
                     <div role="status" class="alert alert-danger" invisible="state != 'validation_failed'">
-                        Blocking issues <field name="blocking_count" class="oe_inline"/>
+                        <field name="failure" invisible="not failure"/> Correct the source or settings and validate again. Blocking issues <field name="blocking_count" class="oe_inline"/>
                         <span invisible="totals_complete and counts_complete"> • Incomplete totals. Review source rows.</span>
                     </div>
                     <group>
                         <group string="Source">
-                            <field name="company_id" options="{'no_create': True}"/>
+                            <field name="company_id" readonly="state == 'imported'" options="{'no_create': True}"/>
                             <field name="currency_id" readonly="1"/>
-                            <field name="filename" invisible="1"/>
-                            <field name="source" filename="filename"/>
+                            <field name="filename" readonly="state == 'imported'" invisible="1"/>
+                            <field name="source" readonly="state == 'imported'" filename="filename"/>
                         </group>
                         <group string="Templates">
                             <div colspan="2">Replace sample codes before validating. Use company currency only.</div>
@@ -74,10 +93,10 @@
                     <p>Enter expected totals from an independent export summary.</p>
                     <group col="3">
                         <group string="Expected Controls">
-                            <field name="expected_entries"/>
-                            <field name="expected_rows"/>
-                            <field name="expected_debit"/>
-                            <field name="expected_credit"/>
+                            <field name="expected_entries" readonly="state == 'imported'"/>
+                            <field name="expected_rows" readonly="state == 'imported'"/>
+                            <field name="expected_debit" readonly="state == 'imported'"/>
+                            <field name="expected_credit" readonly="state == 'imported'"/>
                         </group>
                         <group string="Actual Totals" invisible="state == 'draft'">
                             <field name="actual_entries" invisible="not counts_complete"/>
@@ -199,4 +218,15 @@
     <menuitem id="menu_import" parent="account.menu_finance" name="Journal Import" groups="group_accountant" sequence="65"/>
     <menuitem id="menu_mine" parent="menu_import" action="action_mine" sequence="1"/>
     <menuitem id="menu_batches" parent="menu_import" action="action_batches" groups="group_manager" sequence="2"/>
+    <record id="move_import_form" model="ir.ui.view">
+        <field name="name">account.move.import.form</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='ref']" position="after">
+                <field name="gt_journal_import_batch_id" groups="gt_journal_import_control_totals.group_accountant" invisible="not gt_journal_import_batch_id"/>
+                <field name="gt_journal_import_source_entry_id" groups="gt_journal_import_control_totals.group_accountant" invisible="not gt_journal_import_batch_id"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

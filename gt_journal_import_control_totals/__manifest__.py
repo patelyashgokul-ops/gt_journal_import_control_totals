@@ -1,7 +1,7 @@
 {
     'name': 'Journal Import with Control Totals',
     'summary': 'Check journal files against independent accounting controls',
-    'version': '20.0.1.0.0',
+    'version': '20.0.2.0.0',
     'author': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
     'category': 'Accounting/Accounting',
