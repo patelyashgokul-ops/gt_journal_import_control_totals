@@ -87,3 +87,43 @@ class TestParser(TransactionCase):
             with ZipFile(data, 'a', ZIP_DEFLATED) as archive:
                 archive.writestr(name, body)
             self.reject(data.getvalue(), code, 'xlsx')
+
+    def test_142_all_columns(self):
+        from ..services.exports import report
+        fields = ('row_number', 'entry_id', 'field_name', 'code', 'severity', 'message', 'expected', 'actual')
+        for prefix in ('=', '+', '-', '@', '  =', '\t', '\r', '\n', '＝'):
+            data = report([dict.fromkeys(fields, prefix + '1')])
+            rows = list(csv.reader(StringIO(data.decode('utf-8-sig'))))
+            self.assertEqual(rows[1], ["'" + prefix + '1'] * len(fields))
+
+    def test_143_increment(self):
+        from ..services.validation import amount
+        from decimal import Decimal
+        for step, valid, invalid in [(1, '200', '1.1'), (.01, '99999999999.99', '0.001'),
+                                     (.001, '0.123', '0.0001'), (.05, '0.15', '0.11')]:
+            currency = self.env['res.currency'].new({'rounding': step})
+            self.assertEqual(amount(valid, currency), Decimal(valid))
+            self.assertAlmostEqual(currency.round(float(valid)), float(valid))
+            for value in (invalid, 'NaN', 'Infinity', '1e2'):
+                with self.assertRaises(ValueError):
+                    amount(value, currency)
+
+    def test_145_structure(self):
+        for data in (b'\xff', b'"unterminated'):
+            self.reject(data, 'malformed')
+        self.reject(workbook('Q2', 'x'), 'column_limit', 'xlsx')
+        self.reject(workbook('A10002', 'x'), 'row_limit', 'xlsx')
+        encrypted = bytearray(template('xlsx'))
+        index = encrypted.index(b'PK\x01\x02')
+        encrypted[index + 8] |= 1
+        self.reject(bytes(encrypted), 'unsafe_package', 'xlsx')
+
+    def test_xlsx_precision(self):
+        out = BytesIO()
+        with ZipFile(BytesIO(template('xlsx'))) as source, ZipFile(out, 'w') as target:
+            for name in source.namelist():
+                data = source.read(name)
+                if name.endswith('sheet1.xml'):
+                    data = data.replace(b'>125<', b'>125.000000000000001<')
+                target.writestr(name, data)
+        self.reject(out.getvalue(), 'precision', 'xlsx')

@@ -235,3 +235,59 @@ class TestAtomic(ImportCase):
         self.assertEqual(batch.visible_entries, 1)
         self.assertEqual(batch.action_entries()['views'][0], (self.env.ref('account.view_move_tree').id, 'list'))
         self.assertEqual(batch.action_entries()['domain'], [('id', 'in', move.ids)])
+
+    def test_141_inline_evidence(self):
+        batch = self.check_batch()
+        self.imported(batch)
+        original = batch.source.content
+        domain = [('res_model', '=', batch._name), ('res_id', '=', batch.id), ('res_field', '=', 'source')]
+        self.assertFalse(self.env['ir.attachment'].search(domain))
+        with self.assertRaises(UserError):
+            batch.with_context(import_file=True).write({'source': False})
+        shadow = self.env['ir.attachment'].create(dict(name='other.csv', raw=b'other',
+                                                       res_model=batch._name, res_id=batch.id))
+        for action in (lambda: shadow.with_user(self.outside).with_context(
+                allowed_company_ids=self.other.ids).write({'raw': b'new'}),
+                lambda: shadow.with_user(self.outside).with_context(allowed_company_ids=self.other.ids).unlink()):
+            with self.assertRaises(AccessError):
+                action()
+        shadow.unlink()
+        batch.invalidate_recordset()
+        self.assertEqual(batch.source.content, original)
+
+    def test_incomplete_and_offsetting(self):
+        self.check_batch('control_entries', expected_entries=2, expected_rows=4,
+                         expected_debit=21, expected_credit=21)
+        rows = self.entry() + self.entry('B', ref='other')
+        rows[1]['credit'], rows[3]['credit'] = '10', '11'
+        batch = self.two(rows, 'entry_balance')
+        self.assertEqual(batch.issue_ids.mapped('code'), ['entry_balance'] * 2)
+        self.assertFalse(batch.claim_ids)
+
+    def test_cancel_preserves_reference(self):
+        batch = self.check_batch()
+        move = self.imported(batch)
+        move.button_cancel()
+        self.assertEqual(move.state, 'cancel')
+        self.check_batch('file_used')
+        self.assertEqual(batch.claim_ids.move_id, move)
+
+    def test_native_import_state(self):
+        result = self.Batch.load(['state'], [['imported']])
+        self.assertTrue(result['messages'])
+        self.assertFalse(result['ids'])
+
+    def test_authorized_companies(self):
+        self.owner.company_ids = [(4, self.other.id)]
+        model = self.Batch.with_context(allowed_company_ids=[self.co.id, self.other.id])
+        batch = model.create(dict(company_id=self.other.id, filename='other.csv',
+                                  source=self.csv(self.entry()), expected_debit=10.5,
+                                  expected_credit=10.5, expected_rows=2, expected_entries=1))
+        batch.action_validate()
+        self.assertIn('journal_missing', batch.issue_ids.mapped('code'))
+        self.journal('GT01', self.other)
+        self.account('001200', self.other)
+        self.account('001201', self.other)
+        batch.action_validate()
+        self.assertEqual(self.imported(batch).company_id.id, self.other.id)
+        self.assertEqual(self.imported(self.check_batch()).company_id.id, self.co.id)

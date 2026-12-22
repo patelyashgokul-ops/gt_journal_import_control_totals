@@ -9,7 +9,7 @@ Install with the Community account addon, openpyxl and lxml. Assign standard Acc
 
 Open Invoicing → Journal Import → My Import Batches. Select the company, download a template and replace all examples with real company codes and data. Enter the expected number of distinct entries, number of non-empty item rows, debit and credit from an independent summary. All four must be positive. Both money controls must match. Upload and select Validate. No journal entries are created or posted.
 
-Review blocking issues, source lines and totals by journal. Differences are actual minus expected. Incomplete monetary totals are withheld. Download Issues provides quoted UTF-8 CSV with spreadsheet-sensitive fields escaped. Edit the inputs to clear stale results, then validate again. Validation records the original SHA-256, time and user. Deletion is available for the three pre-import states only.
+Review blocking issues, source lines and totals by journal. Differences are actual minus expected. Incomplete monetary totals are withheld. Download Error Report provides quoted UTF-8 CSV with spreadsheet-sensitive fields escaped. Edit the inputs to clear stale results, then validate again. Validation records the original SHA-256, time and user. Deletion is available for the three pre-import states only.
 
 ## File contract
 
@@ -38,3 +38,43 @@ Review validated controls and Journal Summary. Choose Create Draft Entries and c
 Journal Entries opens the current ledger records. The batch retains the original totals and journal summary after edits, posting, cancellation or reversal. Keep the originals for audit. Imported moves cannot be deleted. Use standard cancellation or reversal when permitted. Copies and reversals have no original import identity.
 
 Successful imports permanently reserve the SHA-256 file fingerprint per company and the trimmed, case-folded reference per company and journal. Database uniqueness covers competing imports through this addon. The preflight check of existing accounting entries is limited to visible records and the transaction snapshot. Standard Odoo and external writers can still create a concurrent duplicate. Changes to accounting configuration in a separate concurrent transaction may also require review at posting.
+
+## Installation and daily review
+
+Place the gt_journal_import_control_totals directory on the server addons path. In the same Python environment as Odoo, install openpyxl and lxml using versions compatible with the Odoo requirements. Restart Odoo, update the Apps list, remove the Apps filter and install Journal Import with Control Totals. This extends Invoicing. It has no separate home screen. Back up the database and filestore before upgrades or removal.
+
+An accountant sees their own batches. A manager can also open Import Batches to review other users’ work. Activate the authorized company before opening its files. Use one batch per company. Select Journal Entries after import to review accounts, dates, partners and amounts, then post using the usual accounting controls. Matching totals cannot prove the classifications are right. The reviewing accountant remains responsible for posting.
+
+### Worked example
+
+A trusted payroll and expenses summary calls for three entries and six lines. Enter 70,000 on each side as the controls. Use your company's own miscellaneous journal and account codes.
+
+| Journal | Reference | Debit | Credit |
+|---|---|---:|---:|
+| SAL | SAL-JAN | 50,000 | 50,000 |
+| EXP | EXP-JAN | 12,000 | 12,000 |
+| ADJ | ADJ-JAN | 8,000 | 8,000 |
+
+Each table row represents two file rows sharing an entry ID, date, journal and reference. Enter 8000 without a thousands separator. If the adjustment credit is 7500, credit totals 69,500 and its difference is −500. If both adjustment lines are missing, the file still balances at 62,000 but fails all four controls. Never derive expected totals from the upload itself.
+
+### Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Installation or dependency error | Check Community 20, module path, account availability and the service interpreter. Install missing openpyxl or lxml there and restart. |
+| Menu or file unavailable | Confirm both roles, active company and batch ownership with your administrator. Managers need standard accounting access too. |
+| Invalid workbook or sheet | Download a new template. Paste values into Entries, remove other data sheets and save as an unencrypted XLSX. Keep Instructions for help only. |
+| Header error | Restore the exact column names above. Remove duplicate and unnamed columns. |
+| Unknown journal, account or partner | Check active company, miscellaneous journal code, account code and unique partner reference. Preserve leading zeros. |
+| Date locked | Ask accounting to review the date and applicable period. Use only an authorized date. |
+| Unbalanced entry | Check the entry ID and each side separately, including blank cells and currency increments. |
+| Count or total differs | Compare distinct IDs, nonempty rows and both amounts with the independent report. Look for dropped or repeated lines. |
+| Duplicate | Find the earlier batch or journal entry. Verify the real business reference before correcting any source error. Renaming a file will not release it. |
+| Import failed or busy | Refresh the batch first. If imported, review its entries. Otherwise use Download Error Report, resolve the blocking issue and validate again. |
+
+For corrections, replace the source on the same unsuccessful batch. Saving changes clears the old diagnostics, so download the report first. Staging is rebuilt on validation. For unresolved issues contact patelyash.gokul@gmail.com with the batch number and sanitized message. Do not email confidential journals.
+
+Use smaller independent batches when HTTP or proxy time limits are short. The parser limit is not a response-time guarantee. Expanded cell text is limited to 20,971,520 characters. Use plain decimal text for numbers Excel cannot store exactly.
+
+**Removal** permanently loses custom batches, inline files, staged details, trace fields and duplicate claims. Standard entries remain. Reinstallation starts with empty history. Visible ledger references can still block a repeat, but previous file fingerprints and historical reference reservations are lost. Retain backups. This history is not certified or protected from database administrators.
+
