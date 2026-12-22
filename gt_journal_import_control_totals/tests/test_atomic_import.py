@@ -320,3 +320,12 @@ class TestAtomic(ImportCase):
                                (self.manager, {mine, review})):
             menus = self.env['ir.ui.menu'].with_user(user).with_context(allowed_company_ids=self.co.ids)
             self.assertEqual({mine, review}.intersection(menus._visible_menu_ids()), expected)
+
+    def test_sales_journal_blocked(self):
+        sales = self.env['account.journal'].with_company(self.co).create({
+            'name': 'Sales test', 'type': 'sale', 'code': 'SALE', 'company_id': self.co.id,
+        })
+        batch = self.check_batch('journal_type', rows=self.entry(journal=sales))
+        with self.assertRaises(UserError):
+            batch.action_import_entries()
+        self.assertFalse(batch.claim_ids)
