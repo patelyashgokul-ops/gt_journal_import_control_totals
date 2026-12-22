@@ -90,7 +90,7 @@ def run(env, benchmark=False):
             outcome = list(pool.map(worker, [False, True]))
         assert outcome[0][0] != outcome[1][0]
         env.cr.rollback()
-        batches = env[BATCH].browse(list({left, right}))
+        batches = env[BATCH].with_user(uid).with_context(ctx).browse(list({left, right}))
         if case >= 106 and batches.state != 'imported':
             if case == 106:
                 assert batches.state == 'draft' and not batches.snapshot

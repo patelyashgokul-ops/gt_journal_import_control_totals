@@ -156,6 +156,7 @@ class TestAtomic(ImportCase):
         batch = self.check_batch()
         peer = self.user('peer_import', self.co)
         denied = new_test_user(self.env, login='no_account', groups='base.group_user,' + GROUP,
+                               context={'no_reset_password': True},
                                company_id=self.co.id, company_ids=[(6, 0, self.co.ids)])
         self.assertFalse(denied.has_group('account.group_account_user'))
         for user in (peer, self.normal, denied, self.outside):

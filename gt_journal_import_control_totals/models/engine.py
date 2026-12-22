@@ -58,8 +58,9 @@ class ImportEngine(models.Model):
 
     def _snapshot(self, results, lines, summaries):
         def evidence(records):
+            exclude = {'id', 'create_uid', 'create_date', 'write_uid', 'write_date', 'batch_id'}
             names = [name for name, field in records._fields.items()
-                     if field.store and name not in ("id", "create_uid", "create_date", "write_uid", "write_date") and not field.related and name != 'batch_id']
+                     if field.store and not field.related and name not in exclude]
             return sorted(digest(row) for row in records.read(names, load=None))
 
         return digest([

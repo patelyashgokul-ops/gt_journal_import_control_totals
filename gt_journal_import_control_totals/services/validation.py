@@ -1,9 +1,8 @@
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
+import hashlib
 import re
-
-
 
 from .file_parser import InvalidFile, parse
 
@@ -184,7 +183,6 @@ def validate(batch, data):
 
     # Only return generic conflicts, even for a different owner's claims.
     registry = env['gt.journal.import.registry'].sudo()
-    import hashlib
     if registry.search_count(own + [('fingerprint', '=', hashlib.sha256(data).hexdigest())], limit=1):
         issue('file_used', 'source', _("This file has already been imported."))
     if references:
