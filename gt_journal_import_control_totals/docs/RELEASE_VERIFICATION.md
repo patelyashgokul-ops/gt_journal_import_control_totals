@@ -2,11 +2,11 @@
 
 Golok Technology · gt_journal_import_control_totals · 20.0.3.0.0 · USD 19 · OPL-1
 
-## Store page update after release verification
+## Listing revision after release verification
 
-Only static/description/index.html changed in the customer file set. The existing 256 × 256 icon and 1200 × 600 banner are now both shown on the page alongside the six original application screenshots. Edge rendered the local page at widths of 320, 375, 768 and 1440 pixels without horizontal overflow or page errors. All eight images loaded at each width and all three email links passed the delivery check. The live marketplace rendering was not tested.
+The approved Golok Technology listing reference was supplied after the original verification. The current index follows its ten-section design and uses the existing module banner, separate icon and six genuine screenshots. The manifest now includes an HTTPS Gmail compose link for Live Demo. The listing demo and support links use mailto. The saved HTML was checked locally in Edge at 320, 375, 768, 992, 1024, 1280 and 1440 pixels with and without the Odoo Bootstrap stylesheet. All eight images loaded without horizontal page overflow. The Gmail URL reached Google sign-in over HTTPS. The signed-in composer and live marketplace were not tested.
 
-SHA256SUMS now covers the updated page. The earlier archive hash and installation results below apply to the preceding page revision. The updated 29 files passed tests/check_delivery.py. No new archive was created.
+SHA256SUMS covers the updated HTML and manifest. The 29 files passed tests/check_delivery.py including exact subject and recipient checks. Archive hashes, installation tests and the release decision below apply to the earlier revision. No new release archive was generated.
 
 ## Environment and reproduction
 
