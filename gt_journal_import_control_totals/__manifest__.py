@@ -14,6 +14,6 @@
     'data': ['security/security.xml', 'security/ir.access.csv',
              'data/sequence.xml', 'views/batch.xml'],
     'application': False,
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.gif'],
     'installable': True,
 }

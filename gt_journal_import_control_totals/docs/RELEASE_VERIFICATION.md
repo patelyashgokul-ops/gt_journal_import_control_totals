@@ -2,6 +2,10 @@
 
 Golok Technology · gt_journal_import_control_totals · 20.0.3.0.0 · USD 19 · OPL-1
 
+## Animated banner update
+
+The manifest cover and listing hero now share static/description/banner.gif. The original PNG is retained. Edge confirmed playback at 375, 768 and 1440 pixels with Odoo Bootstrap, a 2:1 aspect ratio and no horizontal page overflow. The GIF loops indefinitely with 160 frames over 14.4 seconds. All 30 files passed tests/check_delivery.py. Live marketplace rendering remains untested. Earlier checks below describe prior revisions.
+
 ## Listing revision after release verification
 
 The approved Golok Technology listing reference was supplied after the original verification. The current index follows its ten-section design and uses the existing module banner, separate icon and six genuine screenshots. The manifest now includes an HTTPS Gmail compose link for Live Demo. The listing demo and support links use mailto. The saved HTML was checked locally in Edge at 320, 375, 768, 992, 1024, 1280 and 1440 pixels with and without the Odoo Bootstrap stylesheet. All eight images loaded without horizontal page overflow. The Gmail URL reached Google sign-in over HTTPS. The signed-in composer and live marketplace were not tested.

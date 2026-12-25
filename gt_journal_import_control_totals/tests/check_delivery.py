@@ -52,7 +52,11 @@ def check(root, archive=None):
         'view': ['cm'], 'fs': ['1'], 'to': [manifest['support']],
         'su': ['Schedule Demo - ' + manifest['name']],
     }
-    assert page.xpath('//section[1]//img/@src') == ['banner.png']
+    assert manifest['images'][0] == 'static/description/banner.gif'
+    assert page.xpath('//section[1]//img/@src') == ['banner.gif']
+    with Image.open(root / manifest['images'][0]) as banner:
+        assert banner.format == 'GIF' and banner.is_animated
+        assert banner.size == (1280, 640) and banner.info.get('loop') == 0
     assert 'icon.png' in page.xpath('//img/@src')
     if archive:
         with ZipFile(archive) as package:
