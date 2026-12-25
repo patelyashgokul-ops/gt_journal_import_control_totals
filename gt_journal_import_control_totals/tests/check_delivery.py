@@ -2,6 +2,7 @@
 import ast
 from hashlib import sha256
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 from zipfile import ZipFile
 
 from lxml import etree, html
@@ -41,7 +42,18 @@ def check(root, archive=None):
         assert 'static/description/' + src in paths
     links = page.xpath('//a/@href')
     assert links and all(link.startswith('mailto:' + manifest['support']) for link in links)
-    assert any('?subject=Schedule%20Demo' in link for link in links)
+    contact = 'mailto:' + manifest['support']
+    assert contact in links
+    demo, = page.xpath('//a[normalize-space(.)="Request a Demo"]/@href')
+    assert parse_qs(urlsplit(demo).query) == {'subject': [manifest['name'] + ' - Demo Request']}
+    live = urlsplit(manifest['live_test_url'])
+    assert (live.scheme, live.netloc, live.path) == ('https', 'mail.google.com', '/mail/')
+    assert parse_qs(live.query) == {
+        'view': ['cm'], 'fs': ['1'], 'to': [manifest['support']],
+        'su': ['Schedule Demo - ' + manifest['name']],
+    }
+    assert page.xpath('//section[1]//img/@src') == ['banner.png']
+    assert 'icon.png' in page.xpath('//img/@src')
     if archive:
         with ZipFile(archive) as package:
             assert package.testzip() is None

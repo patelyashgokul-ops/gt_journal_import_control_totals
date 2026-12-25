@@ -4,6 +4,7 @@
     'version': '20.0.3.0.0',
     'author': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
+    'live_test_url': 'https://mail.google.com/mail/?view=cm&fs=1&to=patelyash.gokul%40gmail.com&su=Schedule%20Demo%20-%20Journal%20Import%20with%20Control%20Totals',
     'category': 'Accounting/Accounting',
     'license': 'OPL-1',
     'price': 19.0,
